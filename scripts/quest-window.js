@@ -22,8 +22,32 @@ export class QuestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         }
     };
 
-    async _prepareContext(){
-        let quests = await CALENDARIA.api.getNotesByPreset("quest") ?? [];
+    async _prepareContext(options){
+        const context = await super._prepareContext(options);
+        const questData = await getQuestData();
+
+        return {
+            ...context,
+            ...questData
+        };
+    }
+
+    async _onRender(content, options){
+        await super._onRender(content, options);
+
+        this.element.querySelectorAll(".quest-link").forEach(div => {
+            div.addEventListener("click", this._onQuestClick.bind(this));
+        });
+    }
+
+    async _onQuestClick(event){
+        const noteID= event.currentTarget.dataset.noteId;
+        await CALENDARIA.api.navigateToNote(noteID);
+    }
+}
+
+export async function getQuestData() {
+    let quests = await CALENDARIA.api.getNotesByPreset("quest") ?? [];
         
         console.log(quests);
 
@@ -58,18 +82,4 @@ export class QuestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
             completedQuests,
             isGM: game.user.isGM
         };
-    }
-
-    async _onRender(content, options){
-        await super._onRender(content, options);
-
-        this.element.querySelectorAll(".quest-link").forEach(div => {
-            div.addEventListener("click", this._onQuestClick.bind(this));
-        });
-    }
-
-    async _onQuestClick(event){
-        const noteID= event.currentTarget.dataset.noteId;
-        await CALENDARIA.api.navigateToNote(noteID);
-    }
 }

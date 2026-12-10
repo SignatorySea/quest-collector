@@ -1,5 +1,5 @@
 import { MODULE } from "./constants.js";
-import { QuestWindow } from "./quest-window.js";
+import { QuestWindow, getQuestData } from "./quest-window.js";
 import  { addPresets } from "./addpresets.js";
 
 let questWindow;
@@ -61,3 +61,30 @@ function openQuestWindow() {
     questWindow.render({force: true});
   }
 }
+
+
+Hooks.once('tidy5e-sheet.ready', (api) => {
+  api.registerCharacterTab(
+    new api.models.HandlebarsTab({
+      title: 'Quests',
+      iconClass: 'fa-solid fa-scroll',
+      path: '/modules/questCollector/templates/tidy-tab.hbs',
+      tabId: 'questCollector-registered-character-tab',
+      getData: async (data) => {
+        const questData = await getQuestData();
+        console.log("Tidy 5e Quest Tab Data:", questData);
+        return {
+          ...data,
+          ...questData,
+        };
+      },
+      onRender(params) {
+        const myTab = $(params.tabContentsElement);
+        myTab.find('.quest-link').on('click', async (event) => {
+          const noteID = event.currentTarget.dataset.noteId;
+          await CALENDARIA.api.navigateToNote(noteID);
+        });
+      },
+    })
+  );
+});
